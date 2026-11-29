@@ -1,6 +1,6 @@
 id            = "Lyra"
 name          = "Lyra"
-version       = "1.0.6"
+version       = "1.0.7"
 main_exe      = "Lyra.exe"
 icon          = "Lyra.ico"
 accent        = "#ec4899"
