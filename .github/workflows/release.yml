@@ -106,7 +106,7 @@ jobs:
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path stage | Out-Null
-          Copy-Item src-tauri/target/release/lyra.exe stage/lyra.exe
+          Copy-Item src-tauri/target/release/Lyra.exe stage/Lyra.exe
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:

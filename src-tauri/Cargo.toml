@@ -44,3 +44,7 @@ lto = true
 opt-level = "s"
 panic = "abort"
 strip = true
+
+[[bin]]
+name = "Lyra"
+path = "src/main.rs"

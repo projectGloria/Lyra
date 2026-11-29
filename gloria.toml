@@ -1,7 +1,7 @@
 id            = "Lyra"
 name          = "Lyra"
 version       = "1.0.6"
-main_exe      = "lyra.exe"
+main_exe      = "Lyra.exe"
 icon          = "Lyra.ico"
 accent        = "#ec4899"
 description   = "Local-first hi-fi music player"

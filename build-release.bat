@@ -47,10 +47,10 @@ echo [3/3] Collecting artifacts into .\release ...
 if not exist "%OUT%" mkdir "%OUT%"
 
 :: GloriaSetup is the installer (the same one the release workflow packs); Tauri's NSIS bundle is off.
-if not exist "%REL_DIR%\lyra.exe" (echo [ERROR] "%REL_DIR%\lyra.exe" not found. & goto :fail)
+if not exist "%REL_DIR%\Lyra.exe" (echo [ERROR] "%REL_DIR%\Lyra.exe" not found. & goto :fail)
 if exist "%STAGE%" rmdir /s /q "%STAGE%"
 mkdir "%STAGE%" || goto :fail
-copy /y "%REL_DIR%\lyra.exe" "%STAGE%\lyra.exe" >nul || goto :fail
+copy /y "%REL_DIR%\Lyra.exe" "%STAGE%\Lyra.exe" >nul || goto :fail
 call npx --yes gloria-setup@latest --app "%STAGE%" --manifest gloria.toml --version %VERSION% --out "%OUT%"
 if errorlevel 1 (echo. & echo [ERROR] gloria-setup pack failed. & goto :fail)
 rmdir /s /q "%STAGE%"
@@ -61,7 +61,7 @@ if not exist "%SETUP_OUT%" (echo [ERROR] "%SETUP_OUT%" was not created. & goto :
 
 :: Tauri v1 has no portable target; the raw release binary IS the portable build
 :: (frontend assets are embedded, WebView2 ships with Win10/11).
-copy /y "%REL_DIR%\lyra.exe" "%PORTABLE_OUT%" >nul || goto :fail
+copy /y "%REL_DIR%\Lyra.exe" "%PORTABLE_OUT%" >nul || goto :fail
 
 echo.
 echo ===============================================
