@@ -1,31 +1,112 @@
-# Dependencies
-node_modules/
+# Gloria files
+gloriaTools/
+AGENTS.md
+CLAUDE.md
 
-# Rust / Tauri build output (src-tauri/.gitignore covers its own target too)
-target/
-src-tauri/gen/
-*.pdb
-
-# Logs and debug output
-*.log
-npm-debug.log*
-
-# Environment / secrets
-.env
-.env.*
-
-# Editors and OS
-.vscode/*
-!.vscode/extensions.json
-.idea/
-*.swp
+# OS files
+.DS_Store
+.DS_Store?
 Thumbs.db
 Desktop.ini
-.DS_Store
 
-# Local Claude Code settings (shared project settings stay tracked)
+# Editors and IDEs
+.idea/
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.swp
+*.swo
+*~
+
+# Logs and temporary files
+*.log
+logs/
+tmp/
+temp/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+!.env.sample
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Node.js / JavaScript / TypeScript
+node_modules/
+.npm/
+.pnpm-store/
+.npm-debug.log*
+.yarn/*
+!.yarn/patches/
+!.yarn/plugins/
+!.yarn/releases/
+!.yarn/versions/
+dist/
+
+# Rust / Tauri
+/target/
+src-tauri/target/
+src-tauri/gen/
+stage/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.python-version
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# .NET / C#
+bin/
+obj/
+*.pdb
+*.cache
+
+# C / C++ / CMake
+build/
+cmake-build-*/
+CMakeFiles/
+CMakeCache.txt
+compile_commands.json
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+*.exe
+
+# Java / Kotlin / Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.class
+*.jar
+*.war
+*.ear
+
+# Test and coverage output
+coverage/
+.nyc_output/
+
+# --- Repo-specific (kept by Brain) ---
+target/
+npm-debug.log*
+.vscode/*
+!.vscode/extensions.json
 .claude/settings.local.json
-
-# Collected release artifacts (build-release.bat / CI)
 release/
 installers/
