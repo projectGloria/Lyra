@@ -47,6 +47,7 @@ function loadMini(pending = []) {
     } }
   };
   vm.createContext(context);
+  vm.runInContext(read('src/volume-curve.js'), context);
   vm.runInContext(read('src/compact.js'), context);
   const deliver = async (request) => { pending.push(request); listeners.get('files:pending')(); await flush(); };
   return { audio: audios[0], elements, invoked, metadata, listeners, deliver };

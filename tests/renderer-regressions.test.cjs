@@ -669,7 +669,7 @@ function shortcutApp(extra = {}) {
   const context = {
     state: { settings: { shortcuts: {} }, fullscreenView: false, consecutivePlaybackErrors: 0 },
     document: { activeElement: null, querySelector: () => null, getElementById: () => null },
-    audio: { volume: 0.5 },
+    audio: { volume: 0.5 }, volumeLevel: 0.5,
     calls, togglePlay: () => calls.push('togglePlay'), seekBy: (s) => calls.push(`seek:${s}`),
     nextTrack: () => calls.push('next'), previousTrack: () => calls.push('previous'),
     setVolume() {}, revealFullscreenVolume() {}, toggleMute() {}, toggleTrackLike: () => calls.push('like'),

@@ -7,7 +7,8 @@ const elements = Object.fromEntries(['title', 'artist', 'artwork', 'play', 'seek
 const NO_ARTWORK = 'assets/no-artwork.svg';
 // Same origin as the library webview means a shared localStorage; namespace the key so
 // the two players' volumes stay independent.
-const VOLUME_KEY = 'lyra-mini-player-volume';
+const VOLUME_KEY = 'lyra-mini-player-volume-level';
+const LEGACY_VOLUME_KEY = 'lyra-mini-player-volume';
 const audio = new Audio();
 audio.preload = 'auto';
 
@@ -137,8 +138,9 @@ elements.seek.addEventListener('change', () => {
   if (Number.isFinite(audio.duration)) audio.currentTime = Math.max(0, Math.min(audio.duration, Number(elements.seek.value)));
 });
 elements.volume.addEventListener('input', () => {
-  audio.volume = Math.max(0, Math.min(1, Number(elements.volume.value)));
-  try { localStorage.setItem(VOLUME_KEY, String(audio.volume)); } catch {}
+  const level = clampVolumeLevel(elements.volume.value);
+  audio.volume = volumeLevelToGain(level);
+  try { localStorage.setItem(VOLUME_KEY, String(level)); } catch {}
 });
 window.addEventListener('pointerup', () => { draggingSeek = false; });
 window.addEventListener('pointercancel', () => { draggingSeek = false; });
@@ -161,9 +163,9 @@ if ('mediaSession' in navigator) {
   });
 }
 
-const savedVolume = Number(localStorage.getItem(VOLUME_KEY));
-audio.volume = Number.isFinite(savedVolume) && localStorage.getItem(VOLUME_KEY) !== null ? Math.max(0, Math.min(1, savedVolume)) : 0.5;
-elements.volume.value = String(audio.volume);
+const savedVolumeLevel = readSavedVolumeLevel(localStorage, VOLUME_KEY, LEGACY_VOLUME_KEY);
+audio.volume = volumeLevelToGain(savedVolumeLevel);
+elements.volume.value = String(savedVolumeLevel);
 // Theme only; a failed read just keeps the CSS default accent.
 invoke('read_settings').then((settings) => {
   if (/^#[0-9a-f]{6}$/i.test(settings?.accentColor || '')) document.documentElement.style.setProperty('--accent', settings.accentColor);

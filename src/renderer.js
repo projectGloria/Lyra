@@ -62,6 +62,8 @@ let volumeFeedbackTimer;
 let fullscreenVolumeHideTimer;
 let fullscreenVolumeVisible = false;
 let volumeBeforeMute = 0.5;
+// Slider position (perceptual); audio.volume holds the gain from volume-curve.js.
+let volumeLevel = VOLUME_DEFAULT_LEVEL;
 let contentSearchTimer;
 let searchSuggestIndex = -1;
 let listSearchTimer;
@@ -1565,7 +1567,7 @@ function renderPlayerDock() {
     dock.innerHTML = `
       <div class="dock-track">${dockTrackMarkup(track)}</div>
       <div class="dock-center"><div class="transport-controls"><button class="transport-button${state.shuffle ? ' active' : ''}" data-action="shuffle" aria-label="Shuffle" aria-pressed="${state.shuffle}">${iconMarkup('shuffle')}</button><button class="transport-button" data-action="previous" aria-label="Previous">${iconMarkup('previous')}</button><button class="transport-button main" data-action="toggle-play" aria-label="Play or pause">${iconMarkup(audio.paused ? 'play' : 'pause')}</button><button class="transport-button" data-action="next" aria-label="Next">${iconMarkup('next')}</button><button class="transport-button${state.repeatMode !== 'off' ? ' active' : ''}${state.repeatMode === 'one' ? ' repeat-one' : ''}" data-action="repeat" aria-label="${state.repeatMode === 'one' ? 'Repeat one' : state.repeatMode === 'all' ? 'Repeat all' : 'Repeat off'}" aria-pressed="${state.repeatMode !== 'off'}">${iconMarkup('repeat')}</button></div><div class="seek-row"><span>${formatTime(current)}</span><input class="range" id="seekRange" type="range" min="0" max="${duration || 100}" step="0.1" value="${current}" style="--progress:${progress}%" /><span>${escapeHtml(track.durationLabel || formatTime(duration))}</span></div></div>
-      <div class="dock-actions"><div class="volume-row"><button class="volume-icon" type="button" data-action="toggle-mute" aria-label="${audio.volume === 0 ? 'Unmute' : 'Mute'}" title="${audio.volume === 0 ? 'Unmute' : 'Mute'}">${iconMarkup(audio.volume === 0 ? 'volumeMute' : 'volume')}</button><div class="volume-control"><span class="volume-value" id="volumeValue" aria-live="polite"></span><input class="range" id="volumeRange" type="range" min="0" max="1" step="0.01" value="${audio.volume}" style="--progress:${audio.volume * 100}%" /></div></div><button class="transport-button" data-action="queue" aria-label="Queue">${iconMarkup('queue')}</button><button class="transport-button" data-action="settings" aria-label="Settings">${iconMarkup('settings')}</button><button class="transport-button" data-action="fullscreen" aria-label="Fullscreen">${iconMarkup('fullscreen')}</button></div>`;
+      <div class="dock-actions"><div class="volume-row"><button class="volume-icon" type="button" data-action="toggle-mute" aria-label="${volumeLevel === 0 ? 'Unmute' : 'Mute'}" title="${volumeLevel === 0 ? 'Unmute' : 'Mute'}">${iconMarkup(volumeLevel === 0 ? 'volumeMute' : 'volume')}</button><div class="volume-control"><span class="volume-value" id="volumeValue" aria-live="polite"></span><input class="range" id="volumeRange" type="range" min="0" max="1" step="0.01" value="${volumeLevel}" style="--progress:${volumeLevel * 100}%" /></div></div><button class="transport-button" data-action="queue" aria-label="Queue">${iconMarkup('queue')}</button><button class="transport-button" data-action="settings" aria-label="Settings">${iconMarkup('settings')}</button><button class="transport-button" data-action="fullscreen" aria-label="Fullscreen">${iconMarkup('fullscreen')}</button></div>`;
     return;
   }
 
@@ -1665,8 +1667,8 @@ function revealFullscreenVolume() {
 }
 
 function toggleMute() {
-  if (audio.volume > 0) {
-    volumeBeforeMute = audio.volume;
+  if (volumeLevel > 0) {
+    volumeBeforeMute = volumeLevel;
     setVolume(0, true);
   } else {
     setVolume(volumeBeforeMute > 0 ? volumeBeforeMute : 0.5, true);
@@ -1723,8 +1725,8 @@ function renderSettingsValues() {
   if (closeToTrayToggle) closeToTrayToggle.checked = Boolean(state.settings.closeToTray);
   const volumeRange = document.getElementById('volumeRange');
   if (volumeRange) {
-    volumeRange.value = audio.volume;
-    volumeRange.style.setProperty('--progress', `${audio.volume * 100}%`);
+    volumeRange.value = volumeLevel;
+    volumeRange.style.setProperty('--progress', `${volumeLevel * 100}%`);
   }
   updateVolumeReadout(false);
 }
@@ -2959,7 +2961,7 @@ function setAccentColor(color) {
 function updateVolumeReadout(show = true) {
   const value = document.getElementById('volumeValue');
   if (!value) return;
-  value.textContent = `${Math.round(audio.volume * 100)}%`;
+  value.textContent = `${Math.round(volumeLevel * 100)}%`;
   value.classList.toggle('visible', Boolean(show));
   if (show) {
     clearTimeout(volumeFeedbackTimer);
@@ -2968,35 +2970,36 @@ function updateVolumeReadout(show = true) {
 }
 
 function setVolume(value, showFeedback = false) {
-  audio.volume = Math.min(1, Math.max(0, Number(value) || 0));
+  volumeLevel = clampVolumeLevel(value);
+  audio.volume = volumeLevelToGain(volumeLevel);
   clearTimeout(volumeSaveTimer);
-  volumeSaveTimer = setTimeout(() => { try { localStorage.setItem('lyra-volume', String(audio.volume)); } catch {} }, 300);
+  volumeSaveTimer = setTimeout(() => { try { localStorage.setItem('lyra-volume-level', String(volumeLevel)); } catch {} }, 300);
   updateVolumeReadout(showFeedback);
   const range = document.getElementById('volumeRange');
   if (range) {
-    range.value = audio.volume;
-    range.style.setProperty('--progress', `${audio.volume * 100}%`);
+    range.value = volumeLevel;
+    range.style.setProperty('--progress', `${volumeLevel * 100}%`);
   }
   const dockMuteButton = document.querySelector('#playerDock .volume-icon');
   if (dockMuteButton) {
-    dockMuteButton.innerHTML = iconMarkup(audio.volume === 0 ? 'volumeMute' : 'volume');
-    dockMuteButton.setAttribute('aria-label', audio.volume === 0 ? 'Unmute' : 'Mute');
-    dockMuteButton.title = audio.volume === 0 ? 'Unmute' : 'Mute';
+    dockMuteButton.innerHTML = iconMarkup(volumeLevel === 0 ? 'volumeMute' : 'volume');
+    dockMuteButton.setAttribute('aria-label', volumeLevel === 0 ? 'Unmute' : 'Mute');
+    dockMuteButton.title = volumeLevel === 0 ? 'Unmute' : 'Mute';
   }
   const fullscreenRange = document.getElementById('fullscreenVolumeRange');
   if (fullscreenRange) {
-    fullscreenRange.value = audio.volume;
-    fullscreenRange.style.setProperty('--progress', `${audio.volume * 100}%`);
+    fullscreenRange.value = volumeLevel;
+    fullscreenRange.style.setProperty('--progress', `${volumeLevel * 100}%`);
     const volumeWrap = fullscreenRange.closest('.fullscreen-volume-control');
-    volumeWrap?.style.setProperty('--progress', `${audio.volume * 100}%`);
+    volumeWrap?.style.setProperty('--progress', `${volumeLevel * 100}%`);
     const row = fullscreenRange.closest('.fullscreen-volume-vertical');
     const valueLabel = row?.querySelector(':scope > span:last-child');
     const muteButton = row?.querySelector('.fullscreen-volume-button');
-    if (valueLabel) valueLabel.textContent = `${Math.round(audio.volume * 100)}%`;
+    if (valueLabel) valueLabel.textContent = `${Math.round(volumeLevel * 100)}%`;
     if (muteButton) {
-      muteButton.innerHTML = iconMarkup(audio.volume === 0 ? 'volumeMute' : 'volume');
-      muteButton.setAttribute('aria-label', audio.volume === 0 ? 'Unmute' : 'Mute');
-      muteButton.title = audio.volume === 0 ? 'Unmute' : 'Mute';
+      muteButton.innerHTML = iconMarkup(volumeLevel === 0 ? 'volumeMute' : 'volume');
+      muteButton.setAttribute('aria-label', volumeLevel === 0 ? 'Unmute' : 'Mute');
+      muteButton.title = volumeLevel === 0 ? 'Unmute' : 'Mute';
     }
   }
 }
@@ -3233,7 +3236,7 @@ function runShortcutAction(id) {
   if (id === 'seekForward') return seekBy(5);
   if (id === 'seekBackward') return seekBy(-5);
   if (id === 'volumeUp' || id === 'volumeDown') {
-    setVolume(audio.volume + (id === 'volumeUp' ? 0.05 : -0.05), true);
+    setVolume(volumeLevel + (id === 'volumeUp' ? 0.05 : -0.05), true);
     return revealFullscreenVolume();
   }
   if (id === 'toggleMute') return toggleMute();
@@ -3757,7 +3760,7 @@ function bindEvents() {
   document.getElementById('playerDock').addEventListener('wheel', (event) => {
     event.preventDefault();
     if (event.deltaY === 0) return;
-    setVolume(audio.volume + (event.deltaY < 0 ? 0.05 : -0.05), true);
+    setVolume(volumeLevel + (event.deltaY < 0 ? 0.05 : -0.05), true);
   }, { passive: false });
   window.addEventListener('resize', positionQueuePanel);
   const fullscreenPlayer = document.getElementById('fullscreenPlayer');
@@ -3769,7 +3772,7 @@ function bindEvents() {
   fullscreenPlayer?.addEventListener('wheel', (event) => {
     event.preventDefault();
     if (event.deltaY === 0) return;
-    setVolume(audio.volume + (event.deltaY < 0 ? 0.05 : -0.05), true);
+    setVolume(volumeLevel + (event.deltaY < 0 ? 0.05 : -0.05), true);
   }, { passive: false });
   document.getElementById('settingsModal').addEventListener('click', (event) => { if (event.target.id === 'settingsModal') closeSettings(); });
   document.querySelector('#settingsModal .settings-tabs')?.addEventListener('keydown', handleSettingsTabKeydown);
@@ -4071,10 +4074,8 @@ async function init() {
   // fullscreen with no player to exit from.
   window.spotfck.setFullscreen?.(false);
   bindEvents();
-  try {
-    const saved = localStorage.getItem('lyra-volume');
-    if (saved !== null && Number.isFinite(Number(saved))) audio.volume = Math.min(1, Math.max(0, Number(saved)));
-  } catch {}
+  volumeLevel = readSavedVolumeLevel(localStorage, 'lyra-volume-level', 'lyra-volume');
+  audio.volume = volumeLevelToGain(volumeLevel);
   const settings = await window.spotfck.readSettings();
   const needsPaletteMigration = Number(settings?.paletteVersion || 0) < 1;
   const needsLayoutMigration = Number(settings?.layoutVersion || 0) < 1;
